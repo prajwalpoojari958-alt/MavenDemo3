@@ -1,0 +1,40 @@
+pipeline {
+    agent any
+
+    tools {
+        jdk 'JDK21'
+        maven 'Maven'
+    }
+
+    environment {
+        SLACK_CHANNEL = 'C0CUAKQQ35F'
+    }
+
+    stages {
+        stage('Notify Start') {
+            steps {
+                slackSend(channel: env.SLACK_CHANNEL, color: '#439FE0', botUser: true,
+                          tokenCredentialId: 'slack-bot-token',
+                          message: "STARTED: Job ${env.JOB_NAME} [#${env.BUILD_NUMBER}] has started.")
+            }
+        }
+        stage('Build') {
+            steps {
+                bat 'mvn -B clean package'
+            }
+        }
+    }
+
+    post {
+        success {
+            slackSend(channel: env.SLACK_CHANNEL, color: 'good', botUser: true,
+                      tokenCredentialId: 'slack-bot-token',
+                      message: "SUCCESS: Job ${env.JOB_NAME} [#${env.BUILD_NUMBER}] built and ran successfully.")
+        }
+        failure {
+            slackSend(channel: env.SLACK_CHANNEL, color: 'danger', botUser: true,
+                      tokenCredentialId: 'slack-bot-token',
+                      message: "FAILED: Job ${env.JOB_NAME} [#${env.BUILD_NUMBER}] failed.")
+        }
+    }
+}
